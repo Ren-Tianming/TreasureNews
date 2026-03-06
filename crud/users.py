@@ -31,13 +31,15 @@ async def create_token(db: AsyncSession, user_id: int):
     query = select(UserToken).where(UserToken.user_id == user_id)
     result = await db.execute(query)
     user_token = result.scalar_one_or_none()
+
     if user_token:
         user_token.token = token
         user_token.expires_at = expires_at
     else:
         user_token = UserToken(user_id=user_id, token=token, expires_at=expires_at)
-        await db.add(user_token)
+        db.add(user_token)
         await db.commit()
+        await db.refresh(user_token)
 
     return token
 
